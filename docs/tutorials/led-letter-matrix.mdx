@@ -1,0 +1,194 @@
+---
+title: 'LED Letter Matrix'
+description: 'Create reusable A-Z LED letters with a math-based PCB and schematic layout'
+icon: 'code'
+---
+
+## Overview
+
+This tutorial creates a reusable `<LedLetter />` snippet that draws capital
+letters with a 5 by 7 LED matrix. The snippet supports every capital letter
+from A to Z, places each LED and current-limiting resistor with simple layout
+math, and lets you connect the letter to any power and ground nets.
+
+Use it like this:
+
+```tsx
+<LedLetter letter="A" power="net.VBUS" gnd="net.GND" />
+```
+
+## Complete Snippet
+
+Paste this snippet into [tscircuit snippets](https://tscircuit.com/editor) and
+change the `letter` prop to draw different letters.
+
+```tsx
+type LedLetterProps = {
+  letter: string
+  power: string
+  gnd: string
+  ledColor?: string
+  ledFootprint?: "0402" | "0603"
+  resistorValue?: string
+}
+
+const FONT_5X7: Record<string, string[]> = {
+  A: ["01110", "10001", "10001", "11111", "10001", "10001", "10001"],
+  B: ["11110", "10001", "10001", "11110", "10001", "10001", "11110"],
+  C: ["01111", "10000", "10000", "10000", "10000", "10000", "01111"],
+  D: ["11110", "10001", "10001", "10001", "10001", "10001", "11110"],
+  E: ["11111", "10000", "10000", "11110", "10000", "10000", "11111"],
+  F: ["11111", "10000", "10000", "11110", "10000", "10000", "10000"],
+  G: ["01111", "10000", "10000", "10111", "10001", "10001", "01111"],
+  H: ["10001", "10001", "10001", "11111", "10001", "10001", "10001"],
+  I: ["11111", "00100", "00100", "00100", "00100", "00100", "11111"],
+  J: ["00111", "00010", "00010", "00010", "00010", "10010", "01100"],
+  K: ["10001", "10010", "10100", "11000", "10100", "10010", "10001"],
+  L: ["10000", "10000", "10000", "10000", "10000", "10000", "11111"],
+  M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+  N: ["10001", "11001", "10101", "10011", "10001", "10001", "10001"],
+  O: ["01110", "10001", "10001", "10001", "10001", "10001", "01110"],
+  P: ["11110", "10001", "10001", "11110", "10000", "10000", "10000"],
+  Q: ["01110", "10001", "10001", "10001", "10101", "10010", "01101"],
+  R: ["11110", "10001", "10001", "11110", "10100", "10010", "10001"],
+  S: ["01111", "10000", "10000", "01110", "00001", "00001", "11110"],
+  T: ["11111", "00100", "00100", "00100", "00100", "00100", "00100"],
+  U: ["10001", "10001", "10001", "10001", "10001", "10001", "01110"],
+  V: ["10001", "10001", "10001", "10001", "10001", "01010", "00100"],
+  W: ["10001", "10001", "10001", "10101", "10101", "10101", "01010"],
+  X: ["10001", "10001", "01010", "00100", "01010", "10001", "10001"],
+  Y: ["10001", "10001", "01010", "00100", "00100", "00100", "00100"],
+  Z: ["11111", "00001", "00010", "00100", "01000", "10000", "11111"],
+}
+
+const COLS = 5
+const ROWS = 7
+const PITCH_MM = 1.4
+const RESISTOR_OFFSET_MM = 0.5
+
+function getLitPixels(letter: string) {
+  const normalizedLetter = letter.toUpperCase()
+  const pattern = FONT_5X7[normalizedLetter] ?? FONT_5X7.A
+
+  return pattern.flatMap((rowPattern, row) =>
+    rowPattern
+      .split("")
+      .map((value, col) => ({ value, row, col }))
+      .filter((pixel) => pixel.value === "1"),
+  )
+}
+
+export function LedLetter({
+  letter,
+  power,
+  gnd,
+  ledColor = "red",
+  ledFootprint = "0603",
+  resistorValue = "1k",
+}: LedLetterProps) {
+  const normalizedLetter = letter.toUpperCase()
+  const pixels = getLitPixels(normalizedLetter)
+
+  return (
+    <group name={`LETTER_${normalizedLetter}`}>
+      {pixels.map(({ row, col }, index) => {
+        const ledName = `${normalizedLetter}_LED_${index + 1}`
+        const resistorName = `${normalizedLetter}_R_${index + 1}`
+        const x = (col - (COLS - 1) / 2) * PITCH_MM
+        const y = ((ROWS - 1) / 2 - row) * PITCH_MM
+        const schX = col * 2
+        const schY = -row * 1.4
+
+        return (
+          <group name={`${normalizedLetter}_PIXEL_${index + 1}`} key={ledName}>
+            <resistor
+              name={resistorName}
+              resistance={resistorValue}
+              footprint="0402"
+              pcbX={x - RESISTOR_OFFSET_MM}
+              pcbY={y}
+              schX={schX}
+              schY={schY}
+            />
+            <led
+              name={ledName}
+              color={ledColor}
+              footprint={ledFootprint}
+              pcbX={x + RESISTOR_OFFSET_MM}
+              pcbY={y}
+              schX={schX + 1}
+              schY={schY}
+              neg={gnd}
+            />
+            <trace from={power} to={`.${resistorName} > .pin1`} />
+            <trace from={`.${resistorName} > .pin2`} to={`.${ledName} > .pos`} />
+          </group>
+        )
+      })}
+    </group>
+  )
+}
+
+export default () => (
+  <board width="14mm" height="18mm">
+    <LedLetter letter="A" power="net.VBUS" gnd="net.GND" />
+  </board>
+)
+```
+
+## How the Layout Works
+
+`FONT_5X7` stores each capital letter as seven strings. Each string has five
+characters, where `1` means "place an LED here" and `0` means "leave this cell
+empty." The `getLitPixels` helper converts the selected letter into row and
+column coordinates.
+
+The PCB layout uses the same formula for every LED:
+
+```tsx
+const x = (col - (COLS - 1) / 2) * PITCH_MM
+const y = ((ROWS - 1) / 2 - row) * PITCH_MM
+```
+
+That centers the letter on the board automatically. Increasing `PITCH_MM`
+spreads the LEDs farther apart, while reducing it makes the letter more
+compact.
+
+## Trying Other Letters
+
+Change the `letter` prop to any capital letter:
+
+```tsx
+export default () => (
+  <board width="14mm" height="18mm">
+    <LedLetter letter="Q" power="net.VBUS" gnd="net.GND" ledColor="green" />
+  </board>
+)
+```
+
+Lowercase input also works because the component normalizes it with
+`letter.toUpperCase()`. If an unsupported value is passed, the component falls
+back to `A`.
+
+## Current Limiting
+
+Every LED has its own resistor, so brightness remains predictable even when
+letters use different numbers of LEDs. The default resistor is `1k`, but you
+can change it:
+
+```tsx
+<LedLetter
+  letter="M"
+  power="net.VBUS"
+  gnd="net.GND"
+  resistorValue="680"
+  ledFootprint="0402"
+/>
+```
+
+## Next Steps
+
+- Add multiple `<LedLetter />` components side by side to spell short words.
+- Increase the board width when drawing wide words.
+- Change `PITCH_MM` to fit a tighter PCB or a larger display badge.
+- Swap `power` and `gnd` net names to match the rest of your circuit.
