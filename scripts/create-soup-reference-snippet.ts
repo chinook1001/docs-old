@@ -162,13 +162,21 @@ for (const element_name of Object.keys(B)) {
     }
 
     example_json = JSON.stringify(example_json, null, 2)
-  } catch (e) {}
+  } catch (e) {
+    console.warn(
+      `Warning: Failed to generate example JSON for "${element_name}": ${e instanceof Error ? e.message : e}`,
+    )
+  }
 
   let markdownTable
   if (schema.properties) {
     try {
       markdownTable = jsonSchemaToMarkdownTable(schema)
-    } catch (e) {}
+    } catch (e) {
+      console.warn(
+        `Warning: Failed to generate markdown table for "${element_name}": ${e instanceof Error ? e.message : e}`,
+      )
+    }
   }
 
   if (element_name === "any_soup_element") {
@@ -207,12 +215,26 @@ for (const category of categories.concat(["misc"])) {
 
 // console.log(full_markdown_lines.join("\n\n"))
 
-fs.writeFileSync(
-  "./snippets/soup-reference.mdx",
-  await prettier.format(full_markdown_lines.join("\n"), {
+let formattedMarkdown: string
+try {
+  formattedMarkdown = await prettier.format(full_markdown_lines.join("\n"), {
     parser: "mdx",
-  }),
-)
+  })
+} catch (e) {
+  console.error(
+    `Error: Failed to format markdown with prettier: ${e instanceof Error ? e.message : e}`,
+  )
+  process.exit(1)
+}
+
+try {
+  fs.writeFileSync("./snippets/soup-reference.mdx", formattedMarkdown)
+} catch (e) {
+  console.error(
+    `Error: Failed to write snippets/soup-reference.mdx: ${e instanceof Error ? e.message : e}`,
+  )
+  process.exit(1)
+}
 
 // const handled_elements: string[] = []
 
