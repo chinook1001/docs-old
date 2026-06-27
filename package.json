@@ -2,9 +2,9 @@
   "name": "@tscircuit/docs",
   "devDependencies": {
     "@biomejs/biome": "^1.9.4",
-    "@docusaurus/module-type-aliases": "3.7.0",
-    "@docusaurus/tsconfig": "3.7.0",
-    "@docusaurus/types": "3.7.0",
+    "@docusaurus/module-type-aliases": "^3.10.1",
+    "@docusaurus/tsconfig": "^3.10.1",
+    "@docusaurus/types": "^3.10.1",
     "@types/bun": "latest",
     "tsx": "^4.7.2",
     "typescript": "~5.6.2"
@@ -25,10 +25,10 @@
     "typescript": "^5.0.0"
   },
   "dependencies": {
-    "@docusaurus/core": "3.7.0",
-    "@docusaurus/preset-classic": "3.7.0",
-    "@docusaurus/theme-classic": "^3.7.0",
-    "@docusaurus/theme-live-codeblock": "^3.7.0",
+    "@docusaurus/core": "^3.10.1",
+    "@docusaurus/preset-classic": "^3.10.1",
+    "@docusaurus/theme-classic": "^3.10.1",
+    "@docusaurus/theme-live-codeblock": "^3.10.1",
     "@mdx-js/react": "^3.0.0",
     "@tscircuit/soup": "^0.0.73",
     "change-case": "^5.4.4",
@@ -54,5 +54,8 @@
   },
   "engines": {
     "node": ">=18.0"
+  },
+  "overrides": {
+    "serialize-javascript": "^7.0.6"
   }
 }
